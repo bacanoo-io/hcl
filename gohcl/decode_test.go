@@ -974,3 +974,27 @@ func makeRange(filename string, line int, start, end int) hcl.Range {
 		},
 	}
 }
+
+// TestDecodeBody_blockIntoMap decodes a block without labels into a map field:
+// the body's attributes become the map, and no struct tags are read from the
+// map type.
+func TestDecodeBody_blockIntoMap(t *testing.T) {
+	src := []byte(`{"config": {"image": "redis", "port": "6379"}}`)
+	file, diags := hclJSON.Parse(src, "test.json")
+	if diags.HasErrors() {
+		t.Fatalf("parse: %s", diags.Error())
+	}
+
+	var got struct {
+		Config map[string]string `hcl:"config,block"`
+	}
+	diags = DecodeBody(file.Body, nil, &got)
+	if diags.HasErrors() {
+		t.Fatalf("decode: %s", diags.Error())
+	}
+
+	want := map[string]string{"image": "redis", "port": "6379"}
+	if !reflect.DeepEqual(got.Config, want) {
+		t.Errorf("wrong result\ngot:  %#v\nwant: %#v", got.Config, want)
+	}
+}

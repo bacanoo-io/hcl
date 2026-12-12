@@ -377,6 +377,12 @@ func (d *Decoder) decodeBlockToValue(block *hcl.Block, ctx *hcl.EvalContext, v r
 	default:
 		diags = append(diags, d.decodeBodyToValue(block.Body, ctx, v)...)
 
+		// A map takes the attributes of the body; only a struct has labels
+		// and source ranges to set.
+		if ty.Kind() != reflect.Struct {
+			break
+		}
+
 		blockTags := getFieldTags(ty)
 		for li, lv := range block.Labels {
 			lfieldIdx := blockTags.Labels[li].FieldIndex
